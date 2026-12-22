@@ -3,6 +3,7 @@
 const dns = require('node:dns')
 const { networkInterfaces } = require('node:os')
 const { test } = require('node:test')
+const { getEventListeners } = require('node:events')
 const Fastify = require('..')
 const undici = require('undici')
 const proxyquire = require('proxyquire')
@@ -275,6 +276,16 @@ test('abort signal', async t => {
       t.assert.ifError(err)
     })
     t.assert.strictEqual(fastify.server.listening, false)
+  })
+
+  await t.test('close should remove the abort listener from the signal', async (t) => {
+    t.plan(1)
+    const { signal } = new AbortController()
+
+    const fastify = Fastify()
+    await fastify.listen({ port: 0, host: '127.0.0.1', signal })
+    await fastify.close()
+    t.assert.strictEqual(getEventListeners(signal, 'abort').length, 0)
   })
 
   await t.test('listen should throw if received invalid signal', t => {
